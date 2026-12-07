@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VietEconMap — Vietnam Provincial Economies (2015–2025)</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+</head>
+<body>
+  <!-- Top Navigation Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">V</div>
+      <div>
+        <div class="brand-title">VietEconMap <span class="badge-year">2015–2025</span></div>
+        <div class="brand-sub" data-i18n="subtitle">Economies of Vietnam's Provinces & Cities (2015–2025)</div>
+      </div>
+    </div>
+
+    <nav class="nav-tabs" role="tablist">
+      <button class="tab-btn active" data-tab="overview">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+        <span data-i18n="tabOverview">Bản đồ & Tổng quan</span>
+      </button>
+      <button class="tab-btn" data-tab="compare">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="10" width="4" height="11" rx="1"/><rect x="10" y="5" width="4" height="16" rx="1"/><rect x="17" y="13" width="4" height="8" rx="1"/></svg>
+        <span data-i18n="tabCompare">So sánh & Tập trung</span>
+      </button>
+      <button class="tab-btn" data-tab="rankings">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+        <span data-i18n="tabRankings">Biến động thứ hạng</span>
+      </button>
+      <button class="tab-btn" data-tab="drivers">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="2.5"/><circle cx="16.5" cy="8.5" r="2.5"/><circle cx="11.5" cy="9.5" r="1.5"/><path d="M3 3v18h18"/></svg>
+        <span data-i18n="tabDrivers">Phân tích nhân tố</span>
+      </button>
+    </nav>
+
+    <div class="topbar-actions">
+      <div class="search-box">
+        <input type="text" id="provinceSearch" list="provinceList" data-i18n-placeholder="searchPlaceholder" placeholder="Tìm tỉnh/thành..." />
+        <datalist id="provinceList"></datalist>
+      </div>
+      <button id="storyBtn" class="btn btn-accent">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        <span data-i18n="storyBtn">Story</span>
+      </button>
+      <button id="themeToggle" class="btn btn-outline" title="Dark Mode"></button>
+      <button id="langToggle" class="btn btn-outline">EN</button>
+      <button id="methodBtn" class="btn btn-outline">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        <span data-i18n="methodBtn">Phương pháp</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Global Filter & Timeline Bar -->
+  <section class="control-bar">
+    <div class="control-group">
+      <label for="indicatorSelect" data-i18n="indicatorLabel">Chỉ số:</label>
+      <select id="indicatorSelect"></select>
+    </div>
+
+    <div class="control-group">
+      <span class="control-label" data-i18n="regionLabel">Vùng:</span>
+      <div class="region-pills" id="regionPills">
+        <button class="pill active" data-region="All" data-i18n="regAll">Tất cả</button>
+        <button class="pill" data-region="North" data-i18n="regNorth">Bắc</button>
+        <button class="pill" data-region="Centre" data-i18n="regCentre">Trung</button>
+        <button class="pill" data-region="South" data-i18n="regSouth">Nam</button>
+        <button class="pill" data-region="Highlands" data-i18n="regHighlands">Tây Nguyên</button>
+      </div>
+    </div>
+
+    <div class="control-group timeline-group">
+      <button id="playBtn" class="btn btn-primary btn-sm" title="Play / Pause">▶</button>
+      <label for="yearSlider" class="year-display"><span data-i18n="yearLabel">Năm:</span> <strong id="yearValue">2025</strong></label>
+      <input type="range" id="yearSlider" min="2015" max="2025" step="1" value="2025" />
+    </div>
+  </section>
+
+  <!-- Main Workspace -->
+  <main class="workspace">
+    <!-- TAB 1: OVERVIEW MAP (Design A) -->
+    <section id="tab-overview" class="tab-panel active">
+      <div class="overview-grid">
+        <!-- Left: Choropleth Map -->
+        <div class="card map-card">
+          <div class="card-header">
+            <h2 id="mapTitle">Bản đồ phân bố kinh tế 34 tỉnh/thành</h2>
+            <div class="card-actions">
+              <button class="btn btn-sm btn-outline" id="resetSelectionBtn" data-i18n="resetBtn">Bỏ chọn</button>
+              <button class="btn btn-sm btn-outline" id="exportMapPng">⬇ PNG</button>
+            </div>
+          </div>
+          <div class="map-container" id="choroplethMap"></div>
+          <div class="map-legend" id="mapLegend"></div>
+        </div>
+
+        <!-- Right: National Summary + Top 10 OR Province Detail Panel -->
+        <div class="side-column">
+          <!-- National KPIs -->
+          <div class="kpi-row" id="nationalKpis"></div>
+
+          <!-- Top-10 Ranking (shown when no province selected, or toggleable) -->
+          <div class="card" id="rankingCard">
+            <div class="card-header">
+              <h3 id="rankingTitle" data-i18n="rankingTitle">Top 10 tỉnh/thành dẫn đầu</h3>
+              <button class="btn btn-sm btn-outline" id="exportCsvBtn">⬇ CSV</button>
+            </div>
+            <div id="top10Chart" class="chart-box"></div>
+          </div>
+
+          <!-- Province Detail Panel (Design A2) -->
+          <div class="card detail-card hidden" id="detailCard">
+            <div class="card-header">
+              <div>
+                <h3 id="detailName">—</h3>
+                <div class="detail-meta" id="detailMeta">—</div>
+              </div>
+              <div class="card-actions">
+                <button class="btn btn-sm btn-primary" id="addToCompareBtn" data-i18n="addCompare">+ So sánh</button>
+                <button class="btn btn-sm btn-outline" id="closeDetailBtn">✕</button>
+              </div>
+            </div>
+            <div class="kpi-row compact" id="detailKpis"></div>
+            <div class="detail-charts">
+              <div class="subchart">
+                <h4 data-i18n="tsTitle">Xu hướng 2015–2025 vs Trung bình cả nước</h4>
+                <div id="detailTsChart"></div>
+              </div>
+              <div class="subchart">
+                <h4 data-i18n="sectorTitle">Cơ cấu ngành kinh tế (%)</h4>
+                <div id="detailSectorChart"></div>
+              </div>
+            </div>
+            <div id="mergerBreakdown" class="mt-16 hidden"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: COMPARE & CONCENTRATION -->
+    <section id="tab-compare" class="tab-panel">
+      <div class="two-col-grid">
+        <div class="card">
+          <div class="card-header">
+            <h2 data-i18n="compareTitle">So sánh đa tỉnh/thành</h2>
+            <div class="compare-controls">
+              <select id="compareSelect"></select>
+              <button class="btn btn-sm btn-primary" id="addCompareSelectBtn" data-i18n="addBtn">+ Thêm</button>
+            </div>
+          </div>
+          <div class="chip-list" id="compareChips"></div>
+          <div id="compareBarChart" class="chart-box tall"></div>
+          <div id="compareLineChart" class="chart-box tall"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 data-i18n="concTitle">Mức độ tập trung kinh tế (2015–2025)</h2>
+          </div>
+          <p class="card-desc" data-i18n="concDesc">Tỷ trọng GRDP của Top 1, Top 3, Top 5 tỉnh lớn nhất và chỉ số Herfindahl-Hirschman (HHI) qua các năm.</p>
+          <div id="concentrationChart" class="chart-box tall"></div>
+          <div id="hhiChart" class="chart-box"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: RANKINGS & RACE (Design B) -->
+    <section id="tab-rankings" class="tab-panel">
+      <div class="two-col-grid">
+        <div class="card">
+          <div class="card-header">
+            <h2 data-i18n="raceTitle">Đua thứ hạng theo năm (Bar Chart Race)</h2>
+            <div class="card-actions">
+              <button class="btn btn-sm btn-primary" id="racePlayBtn">▶ Play Race</button>
+              <span class="race-year-badge" id="raceYearBadge">2025</span>
+            </div>
+          </div>
+          <div id="raceChart" class="chart-box xtall"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 data-i18n="bumpTitle">Biến động thứ hạng 2015–2025 (Bump Chart)</h2>
+          </div>
+          <p class="card-desc" data-i18n="bumpDesc">Di chuột vào một đường để làm nổi bật tỉnh đó và xem mức tăng/giảm hạng.</p>
+          <div id="bumpChart" class="chart-box xtall"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: DRIVERS & MULTI-VIEW (Design C) -->
+    <section id="tab-drivers" class="tab-panel">
+      <div class="two-col-grid">
+        <div class="card">
+          <div class="card-header">
+            <h2 data-i18n="scatterTitle">Tương quan nhân tố (Scatter & Brushing)</h2>
+            <div class="control-group">
+              <label for="scatterXSelect">X:</label>
+              <select id="scatterXSelect">
+                <option value="fdi_registered_usd_mn">Registered FDI (USD mn)</option>
+                <option value="industry_share_pct">Industry Share (%)</option>
+                <option value="agri_share_pct">Agriculture Share (%)</option>
+                <option value="avg_income_mn_vnd_month">Avg Monthly Income (VND mn)</option>
+                <option value="pci_score">PCI Score</option>
+              </select>
+            </div>
+          </div>
+          <div class="corr-badge" id="corrBadge">Pearson r = — | Spearman ρ = —</div>
+          <div id="scatterChart" class="chart-box tall"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 data-i18n="tileTitle">Bản đồ ô vuông đồng diện tích (Tile-Grid Map)</h2>
+            <button class="btn btn-sm btn-outline" id="clearBrushBtn" data-i18n="clearBrush">Xóa vùng chọn</button>
+          </div>
+          <p class="card-desc" data-i18n="tileDesc">Mỗi ô là 1 tỉnh có diện tích bằng nhau. Khoanh vùng trên Scatter Plot để làm nổi bật các ô tương ứng.</p>
+          <div id="tileGridMap" class="chart-box tall"></div>
+        </div>
+      </div>
+
+      <div class="card mt-16">
+        <div class="card-header">
+          <h2 data-i18n="pcTitle">Biểu đồ tọa độ song song & Bảng dữ liệu lọc động (Parallel Coordinates)</h2>
+          <button class="btn btn-sm btn-outline" id="resetPcBrushBtn" data-i18n="clearBrush">Xóa bộ lọc trục</button>
+        </div>
+        <div id="parallelChart" class="chart-box"></div>
+        <div class="table-wrap">
+          <table id="filteredTable">
+            <thead></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Tooltip -->
+  <div id="tooltip" class="tooltip hidden"></div>
+
+  <!-- Methodology Modal -->
+  <div id="methodModal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 data-i18n="methodTitle">Phương pháp & Giới hạn dữ liệu</h2>
+        <button class="btn btn-sm btn-outline" id="closeMethodBtn">✕</button>
+      </div>
+      <div class="modal-body" id="methodBody"></div>
+    </div>
+  </div>
+
+  <!-- Story Mode Overlay -->
+  <div id="storyBar" class="story-bar hidden">
+    <div class="story-content">
+      <div class="story-step-badge" id="storyStepBadge">1 / 5</div>
+      <div>
+        <h4 id="storyTitle">—</h4>
+        <p id="storyText">—</p>
+      </div>
+    </div>
+    <div class="story-actions">
+      <button class="btn btn-sm btn-outline" id="storyPrevBtn">←</button>
+      <button class="btn btn-sm btn-primary" id="storyNextBtn">→</button>
+      <button class="btn btn-sm btn-outline" id="storyCloseBtn">✕</button>
+    </div>
+  </div>
+
+  <script src="js/i18n.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
